@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xgo Space Robot Assistant v1000.0</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#05080d;color:#d7f9e3;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh;max-width:1100px;margin:0 auto;background:#070b12;border-left:1px solid #173524;border-right:1px solid #173524}
+/* Left scrolling icon rail */
+.rail{width:68px;flex:0 0 68px;background:#04070b;border-right:1px solid #1c4630;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px;overflow-y:auto;overflow-x:hidden;max-height:100vh;position:sticky;top:0;scrollbar-width:thin}
+.rail .logo{text-align:center;font-weight:800;color:#5cff9d;font-size:13px;line-height:1.1;padding:4px 0 8px;border-bottom:1px solid #173524}
+.rail button{background:#0a1410;color:#9fd8b4;border:1px solid #1c4630;border-radius:10px;padding:9px 2px;font-size:20px;line-height:1}
+.rail button span{display:block;font-size:9px;margin-top:4px;letter-spacing:.04em;text-transform:uppercase}
+.rail button.active{background:#0f3d24;color:#eafff1;border-color:#5cff9d}
+.rail button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #5cff9d;outline-offset:2px}
+main{flex:1;min-width:0;padding:16px 14px 40px;overflow-x:hidden}
+h1{font-size:22px;margin:2px 0 4px;color:#eafff1}h2{font-size:17px;margin:0 0 10px;color:#5cff9d}h3{font-size:14px;margin:14px 0 8px;color:#b9ffd2}
+.sub{color:#8fb8a0;font-size:12px;line-height:1.5;margin:0 0 12px}
+.badge{display:inline-block;border:1px solid #5cff9d;color:#5cff9d;border-radius:999px;padding:2px 8px;font-size:11px;margin-right:6px}
+.warn{border:1px solid #8a6d1f;background:#1a1505;color:#ffe08a;border-radius:10px;padding:10px;font-size:12px;line-height:1.5;margin:12px 0}
+.panel{display:none}.panel.active{display:block}
+.card{background:#0a1118;border:1px solid #1c4630;border-radius:12px;padding:14px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#07130d;border:1px solid #173524;border-radius:10px;padding:10px}.stat b{display:block;font-size:20px;color:#eafff1}.stat span{font-size:11px;color:#8fb8a0;text-transform:uppercase;letter-spacing:.05em}
+.btn{background:#0f3d24;color:#eafff1;border:1px solid #5cff9d;border-radius:9px;padding:10px 12px;font-size:13px}
+.btn.secondary{background:#0a1410;color:#9fd8b4;border-color:#2a5c40}
+.btn.danger{background:#2a0d0d;color:#ffb4b4;border-color:#7a2a2a}
+.btn:active{transform:translateY(1px)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row .btn{flex:1 1 auto}
+label{font-size:12px;color:#9fd8b4;display:block;margin:10px 0 5px}
+input,select,textarea{width:100%;background:#04070b;color:#d7f9e3;border:1px solid #2a5c40;border-radius:9px;padding:10px}
+textarea{min-height:150px;resize:vertical;font-size:11px;line-height:1.45}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{background:#0a1410;color:#9fd8b4;border:1px solid #2a5c40;border-radius:10px;padding:11px 4px;font-size:12px}
+.seg button.active{background:#0f3d24;color:#fff;border-color:#5cff9d}
+/* Station map */
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.cell{aspect-ratio:1;border:1px dashed #173524;border-radius:10px;background:#060c10;color:#5f8570;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;font-size:10px;text-align:center;min-width:0}
+.cell.module{border:1px solid #2a5c40;background:#0a1a12;color:#d7f9e3;cursor:pointer}
+.cell.module .ic{font-size:20px;line-height:1}
+.cell.selected{border-color:#5cff9d;box-shadow:0 0 0 1px #5cff9d inset}
+.cell.robot{border-color:#ffe08a;background:#1d1807}
+.cell.path{background:#0d2a1a}
+.legend{font-size:11px;color:#8fb8a0;line-height:1.6}
+.task{border:1px solid #1c4630;background:#07130d;border-radius:10px;padding:11px;margin:0 0 9px}
+.task.done{opacity:.55}.task b{color:#eafff1}.task .meta{font-size:12px;color:#8fb8a0;line-height:1.5;margin:4px 0 8px}
+.task .row .btn{padding:7px 8px;font-size:12px}
+ol,ul{padding-left:22px;line-height:1.65;font-size:13px}
+.meter{height:18px;background:#04070b;border:1px solid #2a5c40;border-radius:999px;overflow:hidden}
+.meter i{display:block;height:100%;background:#5cff9d;transition:width .25s}
+.meter.low i{background:#ffb84d}.meter.critical i{background:#ff6b6b}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #173524;padding:8px 6px;text-align:left;vertical-align:top}th{color:#5cff9d}
+.status{font-size:12px;color:#ffe08a;min-height:18px;margin:10px 0;line-height:1.5}
+.small{font-size:12px;color:#8fb8a0;line-height:1.6}
+@media(min-width:720px){main{padding:24px}.grid{grid-template-columns:repeat(4,1fr)}h1{font-size:28px}.rail{width:84px;flex-basis:84px}}
+
+/* Xgo 3D pop rail + hero + zoom (v1000.0) */
+.rail{perspective:700px}
+.rail button{min-width:52px;min-height:52px;transform-style:preserve-3d;background:linear-gradient(145deg,#1d4d2e,#0a1f12 62%,#06130b);box-shadow:0 6px 0 #04120a,0 12px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.45);animation:xgoPop .55s cubic-bezier(.2,1.6,.4,1) both;transition:transform .22s ease,box-shadow .22s ease,background .22s ease;will-change:transform}
+.rail button:nth-child(1){animation-delay:.02s}.rail button:nth-child(2){animation-delay:.07s}.rail button:nth-child(3){animation-delay:.12s}.rail button:nth-child(4){animation-delay:.17s}.rail button:nth-child(5){animation-delay:.22s}.rail button:nth-child(6){animation-delay:.27s}.rail button:nth-child(7){animation-delay:.32s}.rail button:nth-child(8){animation-delay:.37s}.rail button:nth-child(9){animation-delay:.42s}
+@keyframes xgoPop{from{opacity:0;transform:translateZ(-46px) translateY(12px) rotateX(20deg) scale(.8)}to{opacity:1;transform:translateZ(0) translateY(0) rotateX(0) scale(1)}}
+@media(hover:hover) and (pointer:fine){.rail button:hover,.rail button:focus-visible{transform:translateZ(20px) translateY(-3px) rotateX(7deg) rotateY(-7deg);box-shadow:0 10px 0 #04120a,0 20px 28px rgba(0,0,0,.6),0 0 18px rgba(74,222,128,.45),inset 0 1px 0 rgba(255,255,255,.35)}}
+.rail button.active{transform:translateZ(15px) translateY(-2px);background:linear-gradient(145deg,#22c55e,#14532d 65%,#0b2e1a);color:#fff;box-shadow:0 8px 0 #04120a,0 16px 24px rgba(0,0,0,.6),0 0 20px rgba(74,222,128,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.rail button:active{transform:translateZ(2px) translateY(3px) scale(.96);box-shadow:0 2px 0 #04120a,0 6px 10px rgba(0,0,0,.5),inset 0 2px 8px rgba(0,0,0,.5)}
+.hero3d{margin:12px 0;padding:10px;background:linear-gradient(160deg,#0b1a24,#071009);border:1px solid #245236;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 28px rgba(0,0,0,.45)}
+.hero3d figcaption{font-size:12px;color:#9fc7aa;line-height:1.5;margin-top:8px}
+.zoombar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.zoombar button{min-width:48px;min-height:48px;border-radius:10px;border:1px solid #2f6b43;background:linear-gradient(145deg,#17452a,#0a1f12);color:#eaffef;font-size:18px;font-weight:700;box-shadow:0 4px 0 #04120a,0 8px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+.zoombar button:active{transform:translateY(2px);box-shadow:0 1px 0 #04120a}
+.zoombar .zoomreset{font-size:13px;padding:0 14px}
+.zoomlabel{min-width:52px;text-align:center;font-size:13px;color:#baffc9}
+.zoomhint{font-size:11px;color:#8fbc9b}
+.zoomview{position:relative;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#020617}
+.zoomview:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
+.zoomview.dragging{cursor:grabbing}
+.zoominner{transform-origin:center center;transition:transform .3s cubic-bezier(.2,.8,.25,1);will-change:transform}
+.zoomview.zooming .zoominner{transition:none}
+.herozoom{height:224px;border:1px solid #1e3a28}
+.herozoom .zoominner{height:224px}
+#heroCanvas{display:block;width:100%;height:100%;pointer-events:none}
+.mapzoom{border:1px solid #1e3a28;padding:6px;background:rgba(3,8,6,.65)}
+@media(min-width:760px){.herozoom,.herozoom .zoominner{height:264px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rail button,.rail button.active,.rail button:hover{transform:none}.zoominner{transition:none}}
+
+
+/* Xgo SpaceX-Watch style pass: 3D watermark + spacey buttons + smaller clearer font */
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;font-size:15.5px!important;font-weight:500;line-height:1.55!important;letter-spacing:.015em;color:#f8fbff}
+@media(max-width:640px){body{font-size:15px!important}}
+header,header.top,.hero{position:relative;overflow:hidden;isolation:isolate}
+.xgo-watermark{position:absolute;left:50%;top:50%;width:clamp(250px,68vw,390px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;opacity:.30;transform:translate(-50%,-50%) perspective(700px) rotateX(12deg) rotateY(-14deg);filter:drop-shadow(0 24px 34px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(34,211,238,.55));-webkit-mask-image:radial-gradient(circle,#000 55%,transparent 72%);mask-image:radial-gradient(circle,#000 55%,transparent 72%);pointer-events:none;z-index:0;animation:xgoFloat 8s ease-in-out infinite}
+@media(max-width:640px){.xgo-watermark{width:min(330px,86vw);opacity:.27}}
+@keyframes xgoFloat{0%,100%{transform:translate(-50%,-52%) perspective(700px) rotateX(12deg) rotateY(-14deg)}50%{transform:translate(-50%,-47%) perspective(700px) rotateX(8deg) rotateY(-6deg) scale(1.03)}}
+header>*{position:relative;z-index:2}
+h1{text-shadow:0 3px 14px rgba(0,0,0,.9),0 0 22px rgba(34,211,238,.35)}
+nav.rail,.rail{perspective:520px}
+nav.rail button,.rail button{position:relative;overflow:visible;color:#eaf6ff!important;font-size:11.5px!important;font-weight:700;text-shadow:0 1px 3px rgba(0,0,10,.9);background:radial-gradient(1.5px 1.5px at 18% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 30%,#bae6fd 50%,transparent 51%),radial-gradient(1.2px 1.2px at 62% 78%,#f0abfc 50%,transparent 51%),linear-gradient(145deg,rgba(168,85,247,.42),rgba(34,211,238,.28) 45%,rgba(3,12,24,.96))!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(2,8,16,.85),0 4px 0 rgba(2,10,18,.95),0 9px 16px rgba(0,0,0,.5);transform-style:preserve-3d;transition:transform .22s cubic-bezier(.2,1.65,.35,1),box-shadow .22s;animation:railPopIn .48s cubic-bezier(.2,1.65,.35,1) backwards}
+@keyframes railPopIn{from{opacity:0;transform:translateY(12px) rotateX(-50deg) scale(.8)}60%{opacity:1;transform:translateY(-4px) rotateX(8deg) scale(1.07)}to{opacity:1;transform:none}}
+nav.rail button:hover,.rail button:hover,nav.rail button:focus-visible,.rail button:focus-visible{transform:translateY(-3px) rotateX(7deg) rotateY(-7deg) scale(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 0 rgba(2,10,18,.95),0 14px 22px rgba(0,0,0,.55),0 0 22px rgba(168,85,247,.65)}
+nav.rail button.on,.rail button.on,nav.rail button.active,.rail button.active{color:#fff!important;border-color:#fbbf24!important;transform:translateY(-2px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 5px 0 rgba(2,10,18,.95),0 12px 20px rgba(0,0,0,.55),0 0 18px rgba(251,191,36,.55)}
+.xgo-diagram{background:rgba(3,12,24,.72);border:1px solid rgba(103,232,249,.4);border-radius:16px;padding:14px;margin:14px 0}
+.xgo-diagram svg{width:100%;height:auto;display:block}
+.xgo-diagram figcaption{font-size:13px;opacity:.9;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.xgo-watermark,nav.rail button,.rail button{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Sections">
+    <div class="logo">XGO<br>🤖</div>
+    <button type="button" data-nav="overview" class="active">⌂<span>Home</span></button>
+    <button type="button" data-nav="map">🗺<span>Map</span></button>
+    <button type="button" data-nav="tasks">☑<span>Tasks</span></button>
+    <button type="button" data-nav="planner">➤<span>Path</span></button>
+    <button type="button" data-nav="battery">🔋<span>Battery</span></button>
+    <button type="button" data-nav="schedule">🕘<span>Plan</span></button>
+    <button type="button" data-nav="export">{ }<span>Export</span></button>
+    <button type="button" data-nav="help">?<span>Help</span></button>
+  </nav>
+
+  <main>
+    <header><img class="xgo-watermark" src="data:image/webp;base64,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" alt="" aria-hidden="true" title="AI-generated illustration">
+      <h1>Xgo Space Robot Assistant</h1>
+      <p class="sub"><span class="badge">v1000.0</span><span class="badge">US$19</span><span class="badge">Offline / local only</span></p>
+      <p class="sub">Plan a free-flying station robot mission: pick modules, queue inspect / deliver / photo tasks, preview the path, battery use and schedule, then export JSON.</p>
+      <div class="warn"><strong>Honest limits:</strong> Simulation and planning only. This does <strong>not</strong> control a real robot, connect to a spacecraft, or receive real telemetry. All positions, battery figures and times are simulated estimates on this device.</div>
+      <figure class="hero3d"><div class="zoombar" role="group" aria-label="Hero visual zoom controls"><button type="button" id="heroZoomOut" aria-label="Zoom out Hero visual">−</button><span class="zoomlabel" id="heroZoomLabel">100%</span><button type="button" id="heroZoomIn" aria-label="Zoom in Hero visual">+</button><button type="button" class="zoomreset" id="heroZoomReset">Reset</button><span class="zoomhint">Pinch, scroll, or +/− to zoom · drag to pan when zoomed</span></div><div class="zoomview herozoom" id="heroZoomView" tabindex="0" data-zoom-label="Animated free-flying robot hero. Pinch, scroll or use plus and minus buttons to zoom, drag to pan, Reset to fit."><div class="zoominner" id="heroZoomInner"><canvas id="heroCanvas" role="img" aria-label="Stylised simulation animation: a free-flying robot with glowing eyes drifting through a space station corridor with receding depth"></canvas></div></div><figcaption>Stylised simulation — free-flying robot in a station corridor. Not a real robot, spacecraft link, or live telemetry.</figcaption></figure>
+<p class="status" id="status" role="status" aria-live="polite">Ready. Sample mission loaded.</p>
+    </header>
+
+    <section class="panel active" id="panel-overview">
+      <div class="card">
+        <h2>Mission overview</h2>
+        <div class="grid">
+          <div class="stat"><b id="statTasks">0</b><span>Tasks queued</span></div>
+          <div class="stat"><b id="statDistance">0</b><span>Path steps</span></div>
+          <div class="stat"><b id="statBattery">100%</b><span>Battery left</span></div>
+          <div class="stat"><b id="statTime">0 min</b><span>Mission time</span></div>
+        </div>
+        <h3>Robot</h3>
+        <p class="small" id="robotSummary">Robot at Dock (0,2).</p>
+        <div class="row">
+          <button type="button" class="btn" id="btnSample">Load sample mission</button>
+          <button type="button" class="btn secondary" id="btnReset">Reset robot</button>
+          <button type="button" class="btn secondary" id="btnGoMap">Open station map</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>How it works</h2>
+        <ol>
+          <li>Tap a module on the station map.</li>
+          <li>Add an inspect, deliver or photo task.</li>
+          <li>Generate the path and step the robot through it.</li>
+          <li>Check battery and schedule, then export JSON.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-map">
+      <div class="card">
+        <h2>Station modules map</h2>
+        <p class="small">5 × 5 simulated grid. Tap a module to select it as the next task target. 🤖 marks the robot; highlighted cells are on the planned path.</p>
+        <div class="zoombar" role="group" aria-label="Station map zoom controls"><button type="button" id="mapZoomOut" aria-label="Zoom out Station map">−</button><span class="zoomlabel" id="mapZoomLabel">100%</span><button type="button" id="mapZoomIn" aria-label="Zoom in Station map">+</button><button type="button" class="zoomreset" id="mapZoomReset">Reset</button><span class="zoomhint">Pinch, scroll, or +/− to zoom · drag to pan when zoomed</span></div><div class="zoomview mapzoom" id="mapZoomView" tabindex="0" data-zoom-label="Station module map. Pinch, scroll or use plus and minus buttons to zoom, drag to pan, Reset to fit."><div class="zoominner" id="mapZoomInner"><div class="map" id="map" aria-label="Station module grid"></div></div></div>
+        <p class="legend" id="selectedModule">Selected: Lab (2,0)</p>
+        <div class="row">
+          <button type="button" class="btn" id="btnMapAddTask">Add task for selected module</button>
+          <button type="button" class="btn secondary" id="btnMapPlan">Generate path</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-tasks">
+      <div class="card">
+        <h2>Add a task</h2>
+        <label>Task type</label>
+        <div class="seg" id="typeSeg">
+          <button type="button" data-type="inspect" class="active">🔍 Inspect</button>
+          <button type="button" data-type="deliver">📦 Deliver</button>
+          <button type="button" data-type="photo">📷 Photo</button>
+        </div>
+        <label for="taskModule">Target module</label>
+        <select id="taskModule"></select>
+        <label for="taskTitle">Task title</label>
+        <input id="taskTitle" type="text" maxlength="60" value="Inspect module">
+        <label for="taskMinutes">On-site minutes (1–60)</label>
+        <input id="taskMinutes" type="number" min="1" max="60" step="1" value="10">
+        <label for="taskPriority">Priority</label>
+        <select id="taskPriority">
+          <option value="low">Low</option>
+          <option value="normal" selected>Normal</option>
+          <option value="high">High</option>
+        </select>
+        <p></p>
+        <div class="row">
+          <button type="button" class="btn" id="btnAddTask">＋ Add task</button>
+          <button type="button" class="btn secondary" id="btnSortPriority">Sort by priority</button>
+          <button type="button" class="btn danger" id="btnClearTasks">Clear all tasks</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Task queue</h2>
+        <div id="taskList"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-planner">
+      <div class="card">
+        <h2>Path planner</h2>
+        <p class="small">Manhattan grid path from the Dock through each queued task in order, then back to Dock. One step = one grid cell ≈ 2 simulated minutes of flight.</p>
+        <div class="row">
+          <button type="button" class="btn" id="btnGenerate">Generate path</button>
+          <button type="button" class="btn secondary" id="btnStep">Step robot ▶</button>
+          <button type="button" class="btn secondary" id="btnRunAll">Run to end ⏩</button>
+        </div>
+        <p class="small" id="planSummary">No path generated yet.</p>
+        <ol id="pathList"></ol>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-battery">
+      <div class="card">
+        <h2>Battery simulation</h2>
+        <div class="meter" id="batteryMeter"><i id="batteryBar" style="width:100%"></i></div>
+        <p class="small" id="batteryText">100% remaining.</p>
+        <label for="startBattery">Starting battery % (10–100)</label>
+        <input id="startBattery" type="number" min="10" max="100" step="1" value="100">
+        <p></p>
+        <div class="row">
+          <button type="button" class="btn" id="btnApplyBattery">Apply starting battery</button>
+          <button type="button" class="btn secondary" id="btnRecharge">Recharge to 100%</button>
+        </div>
+        <h3>Simulated draw</h3>
+        <ul>
+          <li>Flight: 1.2% per grid step</li>
+          <li>Inspect: 0.30% per on-site minute</li>
+          <li>Deliver: 0.45% per on-site minute</li>
+          <li>Photo: 0.20% per on-site minute</li>
+        </ul>
+        <p class="small" id="batteryAdvice">Battery looks healthy for this plan.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-schedule">
+      <div class="card">
+        <h2>Mission schedule</h2>
+        <label for="startTime">Mission start time</label>
+        <input id="startTime" type="time" value="09:00">
+        <p></p>
+        <div class="row">
+          <button type="button" class="btn" id="btnSchedule">Build schedule</button>
+        </div>
+        <p></p>
+        <table>
+          <thead><tr><th>Time</th><th>Task</th><th>Module</th><th>Travel + work</th></tr></thead>
+          <tbody id="scheduleBody"><tr><td colspan="4">Build a schedule to see timings.</td></tr></tbody>
+        </table>
+        <p class="small" id="scheduleSummary"></p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-export">
+      <div class="card">
+        <h2>Export mission JSON</h2>
+        <p class="small">Exports the simulated mission plan only — tasks, path steps, battery estimate and schedule. Nothing leaves this device unless you copy or download it.</p>
+        <div class="row">
+          <button type="button" class="btn" id="btnExport">Generate JSON</button>
+          <button type="button" class="btn secondary" id="btnCopy">Copy JSON</button>
+          <button type="button" class="btn secondary" id="btnDownload">Download JSON</button>
+        </div>
+        <label for="exportText">Mission JSON</label>
+        <textarea id="exportText" readonly placeholder="Tap Generate JSON…"></textarea>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-help">
+      <div class="card">
+        <h2>Help &amp; honest limits</h2><figure class="xgo-diagram" aria-label="How Space Robot Assistant works diagram"><h3>🤖 How it works — picture guide</h3><svg viewBox="0 0 640 170" role="img" aria-label="Step flow: Pick module then Queue tasks then Plan route then Watch battery"><title>Space Robot Assistant step flow</title><text x="320" y="30" text-anchor="middle" fill="#bae6fd" font-size="17" font-weight="bold">Space Robot Assistant: 4 easy steps</text><g><rect x="10" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="80" cy="82" r="17" fill="#7c3aed"/><text x="80" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">1</text><text x="80" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Pick module</text></g><text x="160" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="170" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="240" cy="82" r="17" fill="#7c3aed"/><text x="240" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">2</text><text x="240" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Queue tasks</text></g><text x="320" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="330" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="400" cy="82" r="17" fill="#7c3aed"/><text x="400" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">3</text><text x="400" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Plan route</text></g><text x="480" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="490" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="560" cy="82" r="17" fill="#7c3aed"/><text x="560" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">4</text><text x="560" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Watch battery</text></g></svg><figcaption>Follow steps 1 to 4 in order. Simulation / learning only — honest limits in this app still apply.</figcaption></figure>
+        <ul>
+          <li><strong>Simulation only:</strong> no real robot control, spacecraft link or live telemetry.</li>
+          <li><strong>Offline:</strong> no network, accounts, tracking or external files. Your plan stays in this page on this device.</li>
+          <li><strong>Estimates:</strong> path, battery and times are simple planning estimates, not flight-certified figures.</li>
+          <li><strong>Price:</strong> US$19.</li>
+          <li><strong>Version:</strong> v1000.0.</li>
+        </ul>
+        <div class="row">
+          <button type="button" class="btn" id="btnHelpSample">Reload sample mission</button>
+          <button type="button" class="btn secondary" id="btnHelpHome">Back to overview</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* PURE START */
+var VERSION = "1000.0";
+var PRICE_USD = 19;
+var MODULES = [
+  {id:"dock", name:"Dock", icon:"⌂", x:0, y:2},
+  {id:"lab", name:"Lab", icon:"🧪", x:2, y:0},
+  {id:"solar", name:"Solar Array", icon:"☀", x:4, y:0},
+  {id:"comms", name:"Comms", icon:"📡", x:4, y:2},
+  {id:"habitat", name:"Habitat", icon:"🛏", x:2, y:4},
+  {id:"cargo", name:"Cargo", icon:"📦", x:0, y:4},
+  {id:"airlock", name:"Airlock", icon:"🚪", x:4, y:4},
+  {id:"observatory", name:"Observatory", icon:"🔭", x:2, y:2}
+];
+var TASK_TYPES = ["inspect","deliver","photo"];
+var BATTERY_RATES = {step:1.2, inspect:0.30, deliver:0.45, photo:0.20};
+var STEP_MINUTES = 2;
+function moduleById(id){ for(var i=0;i<MODULES.length;i++){ if(MODULES[i].id===id) return MODULES[i]; } return null; }
+function manhattan(a,b){ return Math.abs(a.x-b.x)+Math.abs(a.y-b.y); }
+function pathSteps(from,to){
+  var steps=[], x=from.x, y=from.y;
+  while(x!==to.x){ x += (to.x>x?1:-1); steps.push({x:x,y:y}); }
+  while(y!==to.y){ y += (to.y>y?1:-1); steps.push({x:x,y:y}); }
+  return steps;
+}
+function clamp(n,lo,hi){ return Math.max(lo,Math.min(hi,n)); }
+function round1(n){ return Math.round(n*10)/10; }
+function validateTask(t){
+  if(!t || typeof t!=="object") return "Task is missing.";
+  if(TASK_TYPES.indexOf(t.type)===-1) return "Choose inspect, deliver or photo.";
+  if(!moduleById(t.moduleId)) return "Choose a station module.";
+  if(!t.title || !String(t.title).trim()) return "Give the task a title.";
+  var m=Number(t.minutes);
+  if(!isFinite(m)||m<1||m>60) return "On-site minutes must be 1–60.";
+  if(["low","normal","high"].indexOf(t.priority)===-1) return "Choose a priority.";
+  return "";
+}
+function buildPlan(tasks){
+  var dock=moduleById("dock"), cursor=dock, legs=[], flat=[], totalSteps=0;
+  (tasks||[]).forEach(function(t){
+    var target=moduleById(t.moduleId); if(!target) return;
+    var steps=pathSteps(cursor,target);
+    legs.push({taskId:t.id, title:t.title, type:t.type, moduleId:t.moduleId, moduleName:target.name,
+      from:{x:cursor.x,y:cursor.y}, to:{x:target.x,y:target.y}, steps:steps, distance:steps.length});
+    flat=flat.concat(steps); totalSteps+=steps.length; cursor=target;
+  });
+  var home=pathSteps(cursor,dock);
+  legs.push({taskId:"return", title:"Return to Dock", type:"return", moduleId:"dock", moduleName:"Dock",
+    from:{x:cursor.x,y:cursor.y}, to:{x:dock.x,y:dock.y}, steps:home, distance:home.length});
+  flat=flat.concat(home); totalSteps+=home.length;
+  return {legs:legs, flat:flat, totalSteps:totalSteps};
+}
+function batteryUse(tasks,totalSteps){
+  var use=totalSteps*BATTERY_RATES.step;
+  (tasks||[]).forEach(function(t){ use += Number(t.minutes||0)*(BATTERY_RATES[t.type]||0); });
+  return round1(use);
+}
+function batteryLeft(start,tasks,totalSteps){ return round1(clamp(start,0,100)-batteryUse(tasks,totalSteps)); }
+function missionMinutes(tasks,totalSteps){
+  var mins=totalSteps*STEP_MINUTES;
+  (tasks||[]).forEach(function(t){ mins+=Number(t.minutes||0); });
+  return mins;
+}
+function formatClock(startHHMM, addMinutes){
+  var parts=String(startHHMM||"09:00").split(":");
+  var base=(Number(parts[0])||0)*60+(Number(parts[1])||0);
+  var total=((base+addMinutes)%1440+1440)%1440;
+  var h=Math.floor(total/60), m=total%60;
+  return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;
+}
+function buildSchedule(tasks,startHHMM){
+  var plan=buildPlan(tasks), rows=[], elapsed=0;
+  (tasks||[]).forEach(function(t,i){
+    var leg=plan.legs[i]; var travel=leg?leg.distance*STEP_MINUTES:0;
+    var work=Number(t.minutes||0);
+    rows.push({taskId:t.id,title:t.title,type:t.type,moduleId:t.moduleId,
+      moduleName:leg?leg.moduleName:t.moduleId,start:formatClock(startHHMM,elapsed),
+      travelMinutes:travel,workMinutes:work,totalMinutes:travel+work,
+      end:formatClock(startHHMM,elapsed+travel+work)});
+    elapsed+=travel+work;
+  });
+  var homeLeg=plan.legs[plan.legs.length-1];
+  var homeMins=homeLeg?homeLeg.distance*STEP_MINUTES:0;
+  return {rows:rows, returnMinutes:homeMins, totalMinutes:elapsed+homeMins,
+    finish:formatClock(startHHMM,elapsed+homeMins)};
+}
+function priorityRank(p){ return p==="high"?0:(p==="normal"?1:2); }
+function sortByPriority(tasks){
+  return (tasks||[]).slice().sort(function(a,b){ return priorityRank(a.priority)-priorityRank(b.priority); });
+}
+function sampleTasks(){
+  return [
+    {id:"t1",type:"inspect",moduleId:"solar",title:"Inspect solar array",minutes:12,priority:"high",done:false},
+    {id:"t2",type:"photo",moduleId:"observatory",title:"Photograph observatory window",minutes:6,priority:"normal",done:false},
+    {id:"t3",type:"deliver",moduleId:"cargo",title:"Deliver supply pack to Cargo",minutes:10,priority:"normal",done:false}
+  ];
+}
+function exportMission(tasks,startBattery,startHHMM){
+  var plan=buildPlan(tasks), sched=buildSchedule(tasks,startHHMM);
+  return {
+    app:"Xgo Space Robot Assistant", version:VERSION, priceUSD:PRICE_USD,
+    disclaimer:"Simulation/planning only. No real robot control or telemetry.",
+    startBatteryPercent:clamp(Number(startBattery)||100,0,100),
+    batteryUsedPercent:batteryUse(tasks,plan.totalSteps),
+    batteryLeftPercent:batteryLeft(startBattery,tasks,plan.totalSteps),
+    totalPathSteps:plan.totalSteps,
+    missionMinutes:missionMinutes(tasks,plan.totalSteps),
+    tasks:(tasks||[]).map(function(t){ return {id:t.id,type:t.type,moduleId:t.moduleId,title:t.title,minutes:Number(t.minutes),priority:t.priority,done:!!t.done}; }),
+    legs:plan.legs.map(function(l){ return {title:l.title,moduleId:l.moduleId,from:l.from,to:l.to,distance:l.distance,steps:l.steps}; }),
+    schedule:sched
+  };
+}
+function clampZoomScale(s){ return clamp(s,1,3.5); }
+function clampZoomPan(v,scale,size){ var m=Math.max(0,(scale-1)*size/2); return clamp(v,-m,m); }
+/* PURE END */
+
+var state={tasks:sampleTasks(),selectedModule:"lab",selectedType:"inspect",startBattery:100,
+  robot:{x:0,y:2},stepIndex:0,plan:buildPlan(sampleTasks()),nextId:4};
+var $=function(id){return document.getElementById(id);};
+function setStatus(msg){ $("status").textContent=msg; }
+function showPanel(name){
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("active",p.id==="panel-"+name);});
+  document.querySelectorAll("[data-nav]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-nav")===name);});
+}
+document.querySelectorAll("[data-nav]").forEach(function(b){
+  b.addEventListener("click",function(){ showPanel(b.getAttribute("data-nav")); });
+});
+function refreshPlan(){ state.plan=buildPlan(state.tasks); }
+function renderStats(){
+  refreshPlan();
+  var left=batteryLeft(state.startBattery,state.tasks,state.plan.totalSteps);
+  $("statTasks").textContent=String(state.tasks.length);
+  $("statDistance").textContent=String(state.plan.totalSteps);
+  $("statBattery").textContent=left+"%";
+  $("statTime").textContent=missionMinutes(state.tasks,state.plan.totalSteps)+" min";
+  $("robotSummary").textContent="Robot at ("+state.robot.x+","+state.robot.y+") · step "+state.stepIndex+" of "+state.plan.flat.length+" · "+state.tasks.filter(function(t){return t.done;}).length+" task(s) done.";
+  var pct=clamp(left,0,100);
+  $("batteryBar").style.width=pct+"%";
+  $("batteryMeter").className="meter"+(left<10?" critical":(left<25?" low":""));
+  $("batteryText").textContent="Starting "+state.startBattery+"% · simulated use "+batteryUse(state.tasks,state.plan.totalSteps)+"% · "+left+"% remaining after the full plan.";
+  $("batteryAdvice").textContent=left<0?"⚠ This plan needs more battery than available — recharge, raise starting battery, or remove tasks.":
+    left<25?"⚠ Low reserve — consider recharging or trimming tasks before flying this plan.":
+    "Battery looks healthy for this plan.";
+}
+function renderMap(){
+  var map=$("map"); map.innerHTML="";
+  var pathKeys={}; state.plan.flat.forEach(function(s){pathKeys[s.x+","+s.y]=true;});
+  for(var y=0;y<5;y++){ for(var x=0;x<5;x++){
+    (function(x,y){
+      var mod=null; MODULES.forEach(function(m){ if(m.x===x&&m.y===y) mod=m; });
+      var cell=document.createElement(mod?"button":"div");
+      cell.className="cell"+(mod?" module":"")+(pathKeys[x+","+y]?" path":"")+
+        (mod&&mod.id===state.selectedModule?" selected":"")+
+        (state.robot.x===x&&state.robot.y===y?" robot":"");
+      if(mod){
+        cell.type="button";
+        cell.innerHTML='<span class="ic">'+(state.robot.x===x&&state.robot.y===y?"🤖":mod.icon)+'</span><span>'+mod.name+'</span>';
+        cell.setAttribute("aria-label","Select "+mod.name+" at "+x+","+y);
+        cell.addEventListener("click",function(){
+          state.selectedModule=mod.id; $("taskModule").value=mod.id;
+          $("taskTitle").value=state.selectedType.charAt(0).toUpperCase()+state.selectedType.slice(1)+" "+mod.name;
+          renderMap(); setStatus("Selected "+mod.name+" ("+x+","+y+") as the next task target.");
+        });
+      } else {
+        cell.textContent=(state.robot.x===x&&state.robot.y===y)?"🤖":(x+","+y);
+      }
+      map.appendChild(cell);
+    })(x,y);
+  }}
+  var sel=moduleById(state.selectedModule);
+  $("selectedModule").textContent="Selected: "+sel.name+" ("+sel.x+","+sel.y+") · Robot at ("+state.robot.x+","+state.robot.y+")";
+}
+function renderTasks(){
+  var list=$("taskList"); list.innerHTML="";
+  if(!state.tasks.length){ list.innerHTML='<p class="small">No tasks queued. Add one above or load the sample mission.</p>'; return; }
+  state.tasks.forEach(function(t,i){
+    var mod=moduleById(t.moduleId);
+    var div=document.createElement("div"); div.className="task"+(t.done?" done":"");
+    div.innerHTML="<b>"+(i+1)+". "+escapeHtml(t.title)+"</b>"+
+      '<div class="meta">'+t.type+" · "+(mod?mod.name:t.moduleId)+" · "+t.minutes+" min · "+t.priority+" priority"+(t.done?" · done ✓":"")+"</div>";
+    var row=document.createElement("div"); row.className="row";
+    row.appendChild(taskBtn(t.done?"Reopen":"Mark done",function(){ t.done=!t.done; renderAll(); setStatus((t.done?"Done: ":"Reopened: ")+t.title); }));
+    row.appendChild(taskBtn("↑ Up",function(){ if(i>0){ var tmp=state.tasks[i-1]; state.tasks[i-1]=t; state.tasks[i]=tmp; resetRobot(false); renderAll(); setStatus("Moved up: "+t.title); } else setStatus("Already first."); }));
+    row.appendChild(taskBtn("↓ Down",function(){ if(i<state.tasks.length-1){ var tmp=state.tasks[i+1]; state.tasks[i+1]=t; state.tasks[i]=tmp; resetRobot(false); renderAll(); setStatus("Moved down: "+t.title); } else setStatus("Already last."); }));
+    row.appendChild(taskBtn("Delete",function(){ state.tasks.splice(i,1); resetRobot(false); renderAll(); setStatus("Deleted: "+t.title); },"danger"));
+    div.appendChild(row); list.appendChild(div);
+  });
+}
+function taskBtn(label,fn,cls){ var b=document.createElement("button"); b.type="button"; b.className="btn secondary"+(cls?" "+cls:""); b.textContent=label; b.addEventListener("click",fn); return b; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function renderPlan(){
+  refreshPlan();
+  $("planSummary").textContent=state.tasks.length?
+    state.plan.totalSteps+" path steps · "+missionMinutes(state.tasks,state.plan.totalSteps)+" mission minutes · battery left "+batteryLeft(state.startBattery,state.tasks,state.plan.totalSteps)+"%.":
+    "No tasks queued — path is just staying at Dock.";
+  var ol=$("pathList"); ol.innerHTML="";
+  state.plan.legs.forEach(function(leg){
+    var li=document.createElement("li");
+    li.textContent=leg.title+" → "+leg.moduleName+" ("+leg.to.x+","+leg.to.y+"): "+leg.distance+" step(s)"+
+      (leg.steps.length?" via "+leg.steps.map(function(s){return "("+s.x+","+s.y+")";}).join(" → "):" (already there)");
+    ol.appendChild(li);
+  });
+}
+function renderSchedule(){
+  var sched=buildSchedule(state.tasks,$("startTime").value||"09:00");
+  var body=$("scheduleBody"); body.innerHTML="";
+  if(!sched.rows.length){ body.innerHTML='<tr><td colspan="4">No tasks queued.</td></tr>'; }
+  sched.rows.forEach(function(r){
+    var tr=document.createElement("tr");
+    tr.innerHTML="<td>"+r.start+"–"+r.end+"</td><td>"+escapeHtml(r.title)+"<br><span class='small'>"+r.type+"</span></td><td>"+escapeHtml(r.moduleName)+"</td><td>"+r.travelMinutes+" + "+r.workMinutes+" min</td>";
+    body.appendChild(tr);
+  });
+  $("scheduleSummary").textContent="Return to Dock: "+sched.returnMinutes+" min · total "+sched.totalMinutes+" min · finish "+sched.finish+".";
+  return sched;
+}
+function renderAll(){ refreshPlan(); renderStats(); renderMap(); renderTasks(); renderPlan(); }
+function resetRobot(announce){
+  state.robot={x:0,y:2}; state.stepIndex=0;
+  if(announce!==false) setStatus("Robot reset to Dock (0,2).");
+}
+function loadSample(){
+  state.tasks=sampleTasks(); state.nextId=4; resetRobot(false); renderAll(); renderSchedule();
+  setStatus("Sample mission loaded: inspect Solar Array, photo Observatory, deliver to Cargo.");
+}
+/* Type segmented control */
+document.querySelectorAll("#typeSeg button").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.selectedType=b.getAttribute("data-type");
+    document.querySelectorAll("#typeSeg button").forEach(function(x){x.classList.toggle("active",x===b);});
+    var mod=moduleById(state.selectedModule);
+    $("taskTitle").value=state.selectedType.charAt(0).toUpperCase()+state.selectedType.slice(1)+" "+mod.name;
+    setStatus("Task type: "+state.selectedType+".");
+  });
+});
+/* Module select */
+MODULES.forEach(function(m){
+  var o=document.createElement("option"); o.value=m.id; o.textContent=m.icon+" "+m.name+" ("+m.x+","+m.y+")";
+  $("taskModule").appendChild(o);
+});
+$("taskModule").value=state.selectedModule;
+$("taskModule").addEventListener("change",function(){
+  state.selectedModule=$("taskModule").value; renderMap();
+  setStatus("Target module: "+moduleById(state.selectedModule).name+".");
+});
+function addTaskFromForm(){
+  var t={id:"t"+(state.nextId++),type:state.selectedType,moduleId:$("taskModule").value,
+    title:$("taskTitle").value.trim(),minutes:Number($("taskMinutes").value),
+    priority:$("taskPriority").value,done:false};
+  var err=validateTask(t);
+  if(err){ setStatus("⚠ "+err); return; }
+  state.tasks.push(t); resetRobot(false); renderAll(); renderSchedule();
+  setStatus("Added task: "+t.title+" ("+t.type+" at "+moduleById(t.moduleId).name+").");
+}
+$("btnAddTask").addEventListener("click",addTaskFromForm);
+$("btnMapAddTask").addEventListener("click",function(){ showPanel("tasks"); setStatus("Add a "+state.selectedType+" task for "+moduleById(state.selectedModule).name+"."); });
+$("btnSortPriority").addEventListener("click",function(){ state.tasks=sortByPriority(state.tasks); resetRobot(false); renderAll(); renderSchedule(); setStatus("Tasks sorted: high priority first."); });
+$("btnClearTasks").addEventListener("click",function(){ state.tasks=[]; resetRobot(false); renderAll(); renderSchedule(); setStatus("All tasks cleared."); });
+$("btnSample").addEventListener("click",loadSample);
+$("btnHelpSample").addEventListener("click",function(){ loadSample(); showPanel("overview"); });
+$("btnReset").addEventListener("click",function(){ resetRobot(true); renderAll(); });
+$("btnGoMap").addEventListener("click",function(){ showPanel("map"); });
+$("btnHelpHome").addEventListener("click",function(){ showPanel("overview"); });
+function generatePlan(){ refreshPlan(); renderAll(); renderSchedule(); setStatus("Path generated: "+state.plan.totalSteps+" steps, "+missionMinutes(state.tasks,state.plan.totalSteps)+" minutes."); }
+$("btnGenerate").addEventListener("click",generatePlan);
+$("btnMapPlan").addEventListener("click",function(){ generatePlan(); showPanel("planner"); });
+function stepRobot(){
+  refreshPlan();
+  if(state.stepIndex>=state.plan.flat.length){ setStatus("Robot has finished the planned path at Dock."); return; }
+  var s=state.plan.flat[state.stepIndex++]; state.robot={x:s.x,y:s.y};
+  /* Mark a task done when the robot arrives at its module. */
+  state.tasks.forEach(function(t){ var m=moduleById(t.moduleId); if(m&&m.x===s.x&&m.y===s.y) t.done=true; });
+  renderAll();
+  setStatus("Step "+state.stepIndex+" of "+state.plan.flat.length+": robot at ("+s.x+","+s.y+").");
+}
+$("btnStep").addEventListener("click",stepRobot);
+$("btnRunAll").addEventListener("click",function(){
+  refreshPlan();
+  while(state.stepIndex<state.plan.flat.length){ var s=state.plan.flat[state.stepIndex++]; state.robot={x:s.x,y:s.y}; }
+  state.tasks.forEach(function(t){t.done=true;});
+  renderAll(); setStatus("Simulation run to end: robot back at Dock, all queued tasks marked done.");
+});
+$("btnApplyBattery").addEventListener("click",function(){
+  var v=Number($("startBattery").value);
+  if(!isFinite(v)||v<10||v>100){ setStatus("⚠ Starting battery must be 10–100%."); return; }
+  state.startBattery=v; renderAll();
+  setStatus("Starting battery set to "+v+"%. Plan leaves "+batteryLeft(v,state.tasks,state.plan.totalSteps)+"%.");
+});
+$("btnRecharge").addEventListener("click",function(){
+  state.startBattery=100; $("startBattery").value=100; renderAll();
+  setStatus("Recharged to 100% (simulated).");
+});
+$("btnSchedule").addEventListener("click",function(){
+  var s=renderSchedule(); setStatus("Schedule built: finish "+s.finish+" ("+s.totalMinutes+" minutes total).");
+});
+$("startTime").addEventListener("change",function(){ renderSchedule(); });
+function currentExport(){ return exportMission(state.tasks,state.startBattery,$("startTime").value||"09:00"); }
+$("btnExport").addEventListener("click",function(){
+  $("exportText").value=JSON.stringify(currentExport(),null,2);
+  setStatus("Mission JSON generated below.");
+});
+$("btnCopy").addEventListener("click",function(){
+  if(!$("exportText").value) $("exportText").value=JSON.stringify(currentExport(),null,2);
+  $("exportText").select();
+  var done=function(){ setStatus("Mission JSON copied."); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText($("exportText").value).then(done,function(){ document.execCommand("copy"); done(); });
+  } else { document.execCommand("copy"); done(); }
+});
+$("btnDownload").addEventListener("click",function(){
+  if(!$("exportText").value) $("exportText").value=JSON.stringify(currentExport(),null,2);
+  var blob=new Blob([$("exportText").value],{type:"application/json"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="xgo-space-robot-mission.json"; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },100);
+  setStatus("Mission JSON download started.");
+});
+
+/* Zoomable visual: pinch, wheel, +/- buttons, drag pan, reset, smooth */
+function makeZoomable(viewId,innerId,labelId){
+  var view=$(viewId), inner=$(innerId), label=$(labelId);
+  var scale=1,x=0,y=0,pointers={},lastDist=0,moved=false,startX=0,startY=0,startPanX=0,startPanY=0;
+  function apply(){
+    x=clampZoomPan(x,scale,view.clientWidth||300);
+    y=clampZoomPan(y,scale,view.clientHeight||220);
+    inner.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";
+    if(label) label.textContent=Math.round(scale*100)+"%";
+    view.setAttribute("aria-label",view.getAttribute("data-zoom-label")+" Zoom "+Math.round(scale*100)+" percent.");
+  }
+  function zoomAt(next,cx,cy){
+    next=clampZoomScale(next);
+    var r=view.getBoundingClientRect();
+    var px=(cx===undefined?r.width/2:cx-r.left)-r.width/2;
+    var py=(cy===undefined?r.height/2:cy-r.top)-r.height/2;
+    var ratio=next/scale;
+    x=px-(px-x)*ratio; y=py-(py-y)*ratio; scale=next; apply();
+  }
+  function zoomIn(){ zoomAt(scale*1.25); }
+  function zoomOut(){ zoomAt(scale/1.25); }
+  function resetZoom(){ scale=1; x=0; y=0; apply(); }
+  view.addEventListener("wheel",function(e){
+    e.preventDefault();
+    zoomAt(scale*(e.deltaY<0?1.12:1/1.12),e.clientX,e.clientY);
+  },{passive:false});
+  view.addEventListener("dblclick",function(e){
+    if(scale>1.05) resetZoom(); else zoomAt(2,e.clientX,e.clientY);
+  });
+  view.addEventListener("keydown",function(e){
+    if(e.key==="+"||e.key==="="){ e.preventDefault(); zoomIn(); }
+    else if(e.key==="-"||e.key==="_"){ e.preventDefault(); zoomOut(); }
+    else if(e.key==="0"){ e.preventDefault(); resetZoom(); }
+  });
+  view.addEventListener("pointerdown",function(e){
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    moved=false; startX=e.clientX; startY=e.clientY; startPanX=x; startPanY=y;
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      lastDist=Math.hypot(a.x-b.x,a.y-b.y);
+    }
+    view.classList.add("zooming"); view.classList.add("dragging");
+    if(view.setPointerCapture){ try{ view.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  view.addEventListener("pointermove",function(e){
+    if(!pointers[e.pointerId]) return;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      var dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(lastDist>0&&dist>0) zoomAt(scale*(dist/lastDist),(a.x+b.x)/2,(a.y+b.y)/2);
+      lastDist=dist; moved=true;
+    }else if(ids.length===1){
+      var dx=e.clientX-startX, dy=e.clientY-startY;
+      if(Math.abs(dx)+Math.abs(dy)>6) moved=true;
+      if(scale>1&&moved){ x=startPanX+dx; y=startPanY+dy; apply(); }
+    }
+  });
+  function endPointer(e){
+    delete pointers[e.pointerId]; lastDist=0;
+    if(!Object.keys(pointers).length){ view.classList.remove("zooming"); view.classList.remove("dragging"); }
+  }
+  view.addEventListener("pointerup",endPointer);
+  view.addEventListener("pointercancel",endPointer);
+  view.addEventListener("click",function(e){
+    if(moved){ e.preventDefault(); e.stopPropagation(); moved=false; }
+  },true);
+  apply();
+  return {zoomIn:zoomIn,zoomOut:zoomOut,resetZoom:resetZoom,
+    getScale:function(){return scale;}};
+}
+
+/* Animated hero: free-flying robot in station corridor (stylised simulation) */
+function heroRnd(i){ var v=Math.sin(i*127.1+311.7)*43758.5453; return v-Math.floor(v); }
+function startHero(){
+  var c=$("heroCanvas"); if(!c||!c.getContext) return;
+  var ctx=c.getContext("2d"); if(!ctx) return;
+  var reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var W=320,H=224,last=0,raf=0,running=false;
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    W=Math.max(260,c.clientWidth||320); H=Math.max(180,c.clientHeight||224);
+    c.width=Math.round(W*dpr); c.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(reduced) draw(2600);
+  }
+  function ellipse(x,y,rx,ry,fill){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill(); }
+  function rrect(x,y,w,h,r,fill){ ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h);
+    ctx.fillStyle=fill; ctx.fill(); }
+  function draw(t){
+    var drift=Math.sin(t/2600)*W*.02;
+    var vx=W*.5+drift, vy=H*.46;
+    var bg=ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,"#0a1622"); bg.addColorStop(.5,"#0d2233"); bg.addColorStop(1,"#07130d");
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+    var iw=W*.34, ih=H*.42;
+    /* corridor surfaces in perspective */
+    function quad(pts,fill){ ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+      for(var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+      ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+    var ceil=ctx.createLinearGradient(0,0,0,vy);
+    ceil.addColorStop(0,"#33506b"); ceil.addColorStop(1,"#12283c");
+    quad([[0,0],[W,0],[vx+iw/2,vy-ih/2],[vx-iw/2,vy-ih/2]],ceil);
+    var floor=ctx.createLinearGradient(0,H,0,vy);
+    floor.addColorStop(0,"#1d3a2a"); floor.addColorStop(1,"#0a1f16");
+    quad([[0,H],[W,H],[vx+iw/2,vy+ih/2],[vx-iw/2,vy+ih/2]],floor);
+    var wallL=ctx.createLinearGradient(0,0,vx,0);
+    wallL.addColorStop(0,"#274b5e"); wallL.addColorStop(1,"#102636");
+    quad([[0,0],[vx-iw/2,vy-ih/2],[vx-iw/2,vy+ih/2],[0,H]],wallL);
+    var wallR=ctx.createLinearGradient(W,0,vx,0);
+    wallR.addColorStop(0,"#274b5e"); wallR.addColorStop(1,"#102636");
+    quad([[W,0],[vx+iw/2,vy-ih/2],[vx+iw/2,vy+ih/2],[W,H]],wallR);
+    /* far end bulkhead + window with stars */
+    rrect(vx-iw/2,vy-ih/2,iw,ih,10,"#16324a");
+    var win=ctx.createRadialGradient(vx,vy-ih*.12,4,vx,vy-ih*.12,iw*.34);
+    win.addColorStop(0,"#123a5c"); win.addColorStop(1,"#020617");
+    ellipse(vx,vy-ih*.12,iw*.3,ih*.26,win);
+    ctx.strokeStyle="#7dd3fc"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(vx,vy-ih*.12,iw*.3,ih*.26,0,0,Math.PI*2); ctx.stroke();
+    for(var i=0;i<26;i++){ ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t/800+i*2));
+      ctx.fillStyle="#e0f2fe";
+      ctx.fillRect(vx+(heroRnd(i+50)-.5)*iw*.5,vy-ih*.12+(heroRnd(i+90)-.5)*ih*.4,1.6,1.6); }
+    ctx.globalAlpha=1;
+    ellipse(vx+iw*.13,vy-ih*.2,iw*.07,iw*.07,"#bae6fd");
+    /* receding door frames moving toward viewer = corridor depth */
+    for(i=0;i<6;i++){
+      var p=((t/5200)+(i/6))%1, e=p*p;
+      var fw=iw+(W*1.15-iw)*e, fh=ih+(H*1.2-ih)*e;
+      var fx=vx+(W*.5-vx)*(1-e), fy=vy+(H*.5-vy)*(1-e);
+      ctx.strokeStyle="rgba(125,211,252,"+(.12+.5*e)+")"; ctx.lineWidth=1+5*e;
+      ctx.strokeRect(fx-fw/2,fy-fh/2,fw,fh);
+      ctx.fillStyle="rgba(92,255,157,"+(.25+.65*e)+")";
+      ctx.fillRect(fx-fw*.18,fy-fh/2-3*e-1,fw*.36,2+4*e);
+    }
+    /* ceiling light strips + floor reflections */
+    for(i=0;i<5;i++){ var lp=((t/5200)+(i/5))%1, le=lp*lp;
+      var lw=8+90*le, ly2=vy-ih/2-(vy-ih/2)*le;
+      ctx.save(); ctx.shadowColor="#a5f3fc"; ctx.shadowBlur=14*le+3;
+      ctx.fillStyle="rgba(207,250,254,"+(.35+.6*le)+")";
+      ctx.fillRect(vx-lw/2,ly2-2,lw,3+3*le); ctx.restore();
+      ctx.fillStyle="rgba(125,211,252,"+(.05+.16*le)+")";
+      ctx.fillRect(vx-lw*.7,H-(H-(vy+ih/2))*le-4,lw*1.4,4); }
+    /* side panels, handrails, module doors */
+    ctx.strokeStyle="rgba(148,197,255,.35)"; ctx.lineWidth=2;
+    [[0,H*.62,vx-iw/2,vy+ih*.22],[W,H*.62,vx+iw/2,vy+ih*.22],
+     [0,H*.3,vx-iw/2,vy-ih*.2],[W,H*.3,vx+iw/2,vy-ih*.2]].forEach(function(l){
+      ctx.beginPath(); ctx.moveTo(l[0],l[1]); ctx.lineTo(l[2],l[3]); ctx.stroke(); });
+    [["#f59e0b",W*.1,H*.34],["#22c55e",W*.9,H*.34],["#38bdf8",W*.13,H*.68],["#f472b6",W*.87,H*.68]
+    ].forEach(function(d,di){
+      var dw=W*.1,dh=H*.24;
+      rrect(d[1]-dw/2,d[2]-dh/2,dw,dh,6,"rgba(8,25,38,.85)");
+      ctx.strokeStyle=d[0]; ctx.lineWidth=1.6; ctx.strokeRect(d[1]-dw/2,d[2]-dh/2,dw,dh);
+      if(Math.sin(t/500+di*1.7)>0) ellipse(d[1],d[2]-dh*.32,3,3,d[0]);
+    });
+    /* floating dust motes, foreground parallax */
+    for(i=0;i<30;i++){ var mp=((t/9000)+heroRnd(i+300))%1;
+      ellipse(heroRnd(i+400)*W+Math.sin(t/1400+i)*8,heroRnd(i+500)*H,
+        .8+mp*2.6,.8+mp*2.6,"rgba(207,250,254,"+(.12+.3*mp)+")"); }
+    /* ---- free-flying robot ---- */
+    var rx=W*.5+Math.sin(t/1500)*W*.13, ry=H*.5+Math.sin(t/950)*H*.07;
+    var s=(Math.min(W,H)/210)*(.92+.1*Math.sin(t/1900));
+    ellipse(rx,H*.9,52*s,9*s,"rgba(92,255,157,.16)");
+    ellipse(rx,H*.9,30*s,5*s,"rgba(92,255,157,.22)");
+    /* thruster puffs from side pods */
+    for(i=0;i<16;i++){ var pp=((t/700)+heroRnd(i+700))%1, dir=i%2?1:-1;
+      ellipse(rx+dir*(46+pp*30)*s,ry+(heroRnd(i+800)-.5)*16*s+pp*10*s,
+        (2+pp*6)*s,(2+pp*6)*s,"rgba(165,243,252,"+(.5*(1-pp))+")"); }
+    /* arms */
+    ctx.strokeStyle="#cbd5e1"; ctx.lineWidth=6*s; ctx.lineCap="round";
+    var wave=Math.sin(t/620)*10*s;
+    ctx.beginPath(); ctx.moveTo(rx-30*s,ry+14*s);
+    ctx.quadraticCurveTo(rx-52*s,ry+26*s,rx-56*s,ry+6*s+wave); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rx+30*s,ry+14*s);
+    ctx.quadraticCurveTo(rx+52*s,ry+30*s,rx+58*s,ry+16*s-wave); ctx.stroke();
+    ellipse(rx-57*s,ry+4*s+wave,7*s,7*s,"#e2e8f0");
+    ellipse(rx+59*s,ry+14*s-wave,7*s,7*s,"#e2e8f0");
+    /* side fan pods with rotating arcs */
+    [-1,1].forEach(function(dir){
+      var px=rx+dir*44*s, py=ry-6*s;
+      var pod=ctx.createRadialGradient(px-4*s,py-4*s,2,px,py,17*s);
+      pod.addColorStop(0,"#f8fafc"); pod.addColorStop(1,"#64748b");
+      ellipse(px,py,16*s,16*s,pod);
+      ctx.strokeStyle="#0f766e"; ctx.lineWidth=3*s;
+      for(var a=0;a<3;a++){ var ang=t/160+a*(Math.PI*2/3)+(dir>0?0:1);
+        ctx.beginPath(); ctx.arc(px,py,10*s,ang,ang+1.1); ctx.stroke(); }
+      ellipse(px,py,4*s,4*s,"#134e4a");
+    });
+    /* body */
+    var body=ctx.createRadialGradient(rx-16*s,ry-26*s,6,rx,ry,52*s);
+    body.addColorStop(0,"#ffffff"); body.addColorStop(.55,"#cbd5e1"); body.addColorStop(1,"#64748b");
+    ellipse(rx,ry,40*s,44*s,body);
+    ctx.strokeStyle="rgba(15,118,110,.55)"; ctx.lineWidth=2*s;
+    ctx.beginPath(); ctx.ellipse(rx,ry,40*s,44*s,0,0,Math.PI*2); ctx.stroke();
+    rrect(rx-24*s,ry+18*s,48*s,16*s,8*s,"#0f766e");
+    ellipse(rx,ry+26*s,5*s,5*s,Math.sin(t/360)>0?"#5cff9d":"#166534");
+    ctx.fillStyle="#99f6e4"; ctx.fillRect(rx-18*s,ry+24*s,10*s,4*s); ctx.fillRect(rx+8*s,ry+24*s,10*s,4*s);
+    /* face screen + glowing eyes that scan */
+    var face=ctx.createLinearGradient(rx,ry-34*s,rx,ry+12*s);
+    face.addColorStop(0,"#0b2536"); face.addColorStop(1,"#020617");
+    rrect(rx-29*s,ry-34*s,58*s,44*s,16*s,face);
+    ctx.strokeStyle="rgba(125,211,252,.7)"; ctx.lineWidth=1.6*s;
+    ctx.strokeRect(rx-29*s,ry-34*s,58*s,44*s);
+    var look=Math.sin(t/1100)*6*s, blink=(t%3400)>3220?.15:1;
+    ctx.save(); ctx.shadowColor="#22d3ee"; ctx.shadowBlur=13;
+    ellipse(rx-13*s+look,ry-14*s,6.5*s,8*s*blink,"#a5f3fc");
+    ellipse(rx+13*s+look,ry-14*s,6.5*s,8*s*blink,"#a5f3fc"); ctx.restore();
+    ctx.strokeStyle="#5cff9d"; ctx.lineWidth=2.4*s;
+    ctx.beginPath(); ctx.arc(rx+look*.5,ry-2*s,11*s,.25*Math.PI,.75*Math.PI); ctx.stroke();
+    /* antenna + beacon */
+    ctx.strokeStyle="#e2e8f0"; ctx.lineWidth=2.4*s;
+    ctx.beginPath(); ctx.moveTo(rx,ry-43*s); ctx.lineTo(rx+8*s,ry-60*s); ctx.stroke();
+    if(Math.sin(t/300)>0){ ctx.save(); ctx.shadowColor="#f472b6"; ctx.shadowBlur=14;
+      ellipse(rx+9*s,ry-62*s,4*s,4*s,"#f9a8d4"); ctx.restore(); }
+    /* scan cone */
+    ctx.save(); ctx.globalAlpha=.1+.05*Math.sin(t/480);
+    var cone=ctx.createLinearGradient(rx,ry,rx+90*s,ry+54*s);
+    cone.addColorStop(0,"#5cff9d"); cone.addColorStop(1,"rgba(92,255,157,0)");
+    ctx.fillStyle=cone; ctx.beginPath(); ctx.moveTo(rx+8*s,ry+2*s);
+    ctx.lineTo(rx+96*s,ry+34*s); ctx.lineTo(rx+96*s,ry+72*s); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function frame(ts){
+    if(!running) return;
+    raf=requestAnimationFrame(frame);
+    if(document.hidden) return;
+    if(ts-last<33) return;
+    last=ts; draw(ts);
+  }
+  resize();
+  window.addEventListener("resize",resize);
+  if(reduced){ draw(2600); return; }
+  running=true; raf=requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ running=false; cancelAnimationFrame(raf); }
+    else if(!running){ running=true; last=0; raf=requestAnimationFrame(frame); }
+  });
+}
+function initZooms(){
+  var heroZoom=makeZoomable("heroZoomView","heroZoomInner","heroZoomLabel");
+  $("heroZoomIn").addEventListener("click",function(){ heroZoom.zoomIn(); });
+  $("heroZoomOut").addEventListener("click",function(){ heroZoom.zoomOut(); });
+  $("heroZoomReset").addEventListener("click",function(){ heroZoom.resetZoom(); });
+  var mapZoom=makeZoomable("mapZoomView","mapZoomInner","mapZoomLabel");
+  $("mapZoomIn").addEventListener("click",function(){ mapZoom.zoomIn(); });
+  $("mapZoomOut").addEventListener("click",function(){ mapZoom.zoomOut(); });
+  $("mapZoomReset").addEventListener("click",function(){ mapZoom.resetZoom(); });
+}
+
+renderAll(); renderSchedule(); startHero(); initZooms();
+</script>
+</body>
+</html>

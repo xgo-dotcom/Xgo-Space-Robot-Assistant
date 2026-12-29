@@ -1,7 +1,7 @@
 # Xgo Space Robot Assistant
 
 **Version:** v1000.0  
-**Price:** US$19  
+**Price:** A$20/month  
 **Mode:** Offline / local only — open `index.html` in a browser. No network, accounts, tracking or external files.
 
 A phone-first, dark-terminal **simulation and planning** tool for a free-flying station robot. Plan a mission, preview it, and export it as JSON.
@@ -40,3 +40,12 @@ All Rights Reserved — Joel Garland / Xgo. See `LICENSE`. Contributing is ask-f
 
 **Live demo:** https://mrj101-dotcom.github.io/Xgo-Space-Robot-Assistant/  
 **Repo:** https://github.com/mrj101-dotcom/Xgo-Space-Robot-Assistant
+
+## 👑 Subscribe — A$20/month (Stripe or PayPal, subscription only)
+
+- **Subscribe with Stripe — A$20/month:** live now — [subscribe safely on Stripe](https://buy.stripe.com/7sY14nbvdgUp8IebJM33W00) (pay only on Stripe checkout).
+- **Subscribe with PayPal — A$20/month:** checkout being set up by the owner (not live yet, no payment taken here).
+- Subscription only — no one-off purchase. Software package + app included; cancel any time with Stripe (or PayPal once live).
+- Pay only on Stripe or PayPal checkout — never by bank transfer, gift card or code. No card details are entered in this app.
+- PayPal subscription checkout is still being set up by the owner; the Stripe link above is the live checkout. Owner bank/tax setup stays inside Stripe/PayPal only — never in chat or this repo.
+

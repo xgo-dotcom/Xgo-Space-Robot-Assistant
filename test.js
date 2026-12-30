@@ -24,8 +24,8 @@ const branch = read("BRANCH-PROTECTION.md"), conduct = read("CODE_OF_CONDUCT.md"
 /* ---- Version, price, honesty, offline ---- */
 check("html version v1000.0", html.includes("v1000.0"));
 check("readme version v1000.0", readme.includes("v1000.0"));
-check("html price US$19", html.includes("US$19"));
-check("readme price US$19", readme.includes("US$19"));
+check("html price A$20/month", html.includes("A$20/month"));
+check("readme price A$20/month", readme.includes("A$20/month"));
 check("html simulation only", /Simulation and planning only|Simulation\/planning only/i.test(html));
 check("html no real robot control claim", html.includes("does <strong>not</strong> control a real robot"));
 check("html no real telemetry disclaimer", /telemetry/i.test(html));
@@ -44,8 +44,9 @@ check("code of conduct present", /Code of Conduct/.test(conduct));
 /* No external scripts/links/network in any file */
 for (const f of expected) {
   const c = read(f);
-  check(f + ": no http/https URL", !/https?:\/\//i.test(c));
-  check(f + ": no external src", !/<script[^>]+src=/i.test(c) && !/<link[^>]+href=/i.test(c) && !/<img[^>]+src="https?:/i.test(c));
+  const cNoPayment = f === "index.html" ? c.replace(/href="https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^"]+"/g, 'href=""') : f === "README.md" ? c.replace(/https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^\s\"'<]+/g, "") : c;
+  check(f + ": no http/https URL (README live demo + Stripe/PayPal subscription links allowed)", f === "README.md" ? !/https?:\/\/(?!(?:mrj101-dotcom\.github\.io|github\.com\/mrj101-dotcom)\/Xgo-Space-Robot-Assistant)/i.test(cNoPayment) : !/https?:\/\//i.test(cNoPayment));
+  check(f + ": no external src", !/<script[^>]+src=/i.test(c) && !/<link(?![^>]*rel="(?:icon|apple-touch-icon)")[^>]+href=/i.test(c) && !/<img[^>]+src="https?:/i.test(c));
   check(f + ": no fetch/XHR/WebSocket", !/\bfetch\s*\(|XMLHttpRequest|WebSocket/.test(c) || f === "test.js");
 }
 check("html no @import", !html.includes("@import"));
